@@ -1,0 +1,267 @@
+
+{
+  "entities": {
+    "StockItem": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "StockItem",
+      "type": "object",
+      "description": "Represents a pesticide stock item in the inventory.",
+      "properties": {
+        "itemName": {
+          "type": "string",
+          "description": "Name of the pesticide item."
+        },
+        "packing": {
+          "type": "string",
+          "description": "Type of packing (e.g., Bottle, Can, Packet)."
+        },
+        "size": {
+          "type": "string",
+          "description": "Size of the item (e.g., 1 Liter, 500 ml)."
+        },
+        "quantity": {
+          "type": "number",
+          "description": "Quantity of the item in stock."
+        },
+        "unitPrice": {
+          "type": "number",
+          "description": "Unit price of the item."
+        }
+      },
+      "required": [
+        "itemName",
+        "quantity",
+        "unitPrice"
+      ]
+    },
+    "Invoice": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Invoice",
+      "type": "object",
+      "description": "Represents an invoice for a pesticide sale.",
+      "properties": {
+        "invoiceNumber": {
+          "type": "string",
+          "description": "Invoice number."
+        },
+        "invoiceDate": {
+          "type": "string",
+          "description": "Date of the invoice.",
+          "format": "date-time"
+        },
+        "customerId": {
+          "type": "string",
+          "description": "Reference to Customer. (Relationship: Customer 1:N Invoice)"
+        },
+        "grossTotal": {
+          "type": "number",
+          "description": "Gross total amount of the invoice."
+        },
+        "totalDiscount": {
+          "type": "number",
+          "description": "Total discount amount applied to the invoice."
+        },
+        "netTotal": {
+          "type": "number",
+          "description": "Net total amount of the invoice after discount."
+        },
+        "specialDiscount": {
+          "type": "number",
+          "description": "Special discount amount applied to the invoice."
+        },
+        "salesTax": {
+          "type": "number",
+          "description": "Sales tax percentage applied to the invoice."
+        },
+        "advanceIncomeTax": {
+          "type": "number",
+          "description": "Advance income tax percentage applied to the invoice."
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["Unpaid", "Paid", "Credit"],
+          "default": "Unpaid"
+        },
+        "paidAmount": {
+          "type": "number"
+        },
+        "paymentDate": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "paidTo": {
+          "type": "string"
+        },
+        "receivedBy": {
+          "type": "string"
+        },
+        "companyInfo": {
+          "$ref": "#/entities/CompanyInfo",
+          "description": "A snapshot of the company information at the time the invoice was created."
+        }
+      },
+      "required": [
+        "invoiceNumber",
+        "invoiceDate",
+        "customerId",
+        "grossTotal",
+        "totalDiscount",
+        "netTotal"
+      ]
+    },
+    "Customer": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Customer",
+      "type": "object",
+      "description": "Represents a customer.",
+      "properties": {
+        "customerName": {
+          "type": "string",
+          "description": "Full name of the customer."
+        },
+        "customerPhone": {
+          "type": "string",
+          "description": "Phone number of the customer."
+        },
+        "areaCity": {
+          "type": "string",
+          "description": "Area or city of the customer."
+        },
+        "customerAddress": {
+          "type": "string",
+          "description": "Complete address of the customer."
+        },
+        "dealerName": {
+          "type": "string",
+          "description": "Dealer name if applicable."
+        }
+      },
+      "required": [
+        "customerName",
+        "areaCity"
+      ]
+    },
+    "CompanyInfo": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "CompanyInfo",
+      "type": "object",
+      "description": "Represents company information for the invoice system.",
+      "properties": {
+        "companyName": {
+          "type": "string",
+          "description": "Name of the company."
+        },
+        "tagline": {
+          "type": "string",
+          "description": "Tagline of the company (optional)."
+        },
+        "address": {
+          "type": "string",
+          "description": "Address of the company."
+        },
+        "phoneNumber": {
+          "type": "string",
+          "description": "Phone number of the company."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email address of the company.",
+          "format": "email"
+        },
+        "gstNtnNumber": {
+          "type": "string",
+          "description": "GST or NTN number of the company."
+        },
+        "logoUrl": {
+          "type": "string",
+          "description": "URL of the company logo."
+        },
+        "authorizedSignatureName": {
+          "type": "string",
+          "description": "Name for the authorized signature line."
+        }
+      },
+      "required": [
+        "companyName",
+        "address",
+        "phoneNumber",
+        "email"
+      ]
+    },
+    "InvoiceItem": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "InvoiceItem",
+      "type": "object",
+      "description": "Represents an item within an invoice.",
+      "properties": {
+        "invoiceId": {
+          "type": "string",
+          "description": "Reference to Invoice. (Relationship: Invoice 1:N InvoiceItem)"
+        },
+        "stockItemId": {
+          "type": "string",
+          "description": "Reference to StockItem. (Relationship: StockItem 1:N InvoiceItem)"
+        },
+        "quantity": {
+          "type": "number",
+          "description": "Quantity of the item in this invoice."
+        },
+        "unitPrice": {
+          "type": "number",
+          "description": "Unit price of the item in this invoice."
+        },
+        "total": {
+          "type": "number",
+          "description": "Total amount for this item (quantity * unitPrice)."
+        },
+        "discountPercentage": {
+          "type": "number",
+          "description": "Discount percentage applied to this item."
+        },
+        "discountAmount": {
+          "type": "number",
+          "description": "Discount amount applied to this item."
+        },
+        "netAmount": {
+          "type": "number",
+          "description": "Net amount for this item after discount."
+        }
+      },
+      "required": [
+        "invoiceId",
+        "stockItemId",
+        "quantity",
+        "unitPrice",
+        "total"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "/users/{userId}/stockItems": {
+        "schema": { "$ref": "#/entities/StockItem" },
+        "description": "Stores pesticide stock items owned by a specific user. Accessible only by the authenticated user. `userId` corresponds to `request.auth.uid`"
+    },
+    "/users/{userId}/invoices": {
+        "schema": { "$ref": "#/entities/Invoice" },
+        "description": "Stores invoices owned by a specific user. Accessible only by the authenticated user. `userId` corresponds to `request.auth.uid`"
+    },
+    "/users/{userId}/invoices/{invoiceId}/invoiceItems": {
+        "schema": { "$ref": "#/entities/InvoiceItem" },
+        "description": "Stores invoice items associated with a specific invoice. Accessible only by the authenticated user who owns the invoice. `userId` corresponds to `request.auth.uid`"
+    },
+    "/customers/{customerId}": {
+        "schema": { "$ref": "#/entities/Customer" },
+        "description": "Stores customer information. Accessible by any authenticated user."
+    },
+    "/companyInfo/{companyInfoId}": {
+        "schema": { "$ref": "#/entities/CompanyInfo" },
+        "description": "Stores company information. Accessible by any authenticated user."
+    }
+  }
+}

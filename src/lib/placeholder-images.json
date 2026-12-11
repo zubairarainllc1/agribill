@@ -1,0 +1,10 @@
+{
+  "placeholderImages": [
+    {
+      "id": "company-logo",
+      "description": "AgriBill Pro company logo",
+      "imageUrl": "https://placehold.co/200x200/1a1a1a/ffffff/png?text=LCS",
+      "imageHint": "company logo"
+    }
+  ]
+}

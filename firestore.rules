@@ -1,0 +1,155 @@
+/**
+ * @file firestore.rules
+ * @description Firestore Security Rules for the AgriBill Pro application.
+ *
+ * ## Core Philosophy
+ * This ruleset enforces a strict user-ownership model for all business-critical data.
+ * The primary goal is to ensure that a user can only ever access their own information,
+ * preventing any possibility of data leakage between different users. Data that is
+ * considered shared or global, such as customer lists and company information, is
+ * accessible to any authenticated user but is protected from public access.
+ *
+ * A special 'shared-user' ID is used to allow for a single, shared data pool
+ * across all sessions without requiring individual user logins, perfect for a single-operator setup.
+ *
+ * ## Data Structure
+ * - `/users/{userId}`: A top-level collection that acts as a container for each user's private data.
+ *   - Can be a specific user's UID or the special 'shared-user' ID.
+ *   - `/stockItems/{stockItemId}`: Inventory of stock items.
+ *   - `/invoices/{invoiceId}`: Collection of invoices.
+ *     - `/invoiceItems/{invoiceItemId}`: Line items belonging to a specific invoice.
+ * - `/customers/{customerId}`: A root-level collection for customer data, shared among all authenticated users.
+ * - `/companyInfo/{companyInfoId}`: A root-level collection for company details, shared among all authenticated users.
+ *
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =====================================================================
+    // Helper Functions
+    // =====================================================================
+
+    /**
+     * Checks if the user is authenticated.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * Checks if the currently authenticated user's UID matches the provided userId.
+     * This is the core function for enforcing user-specific data ownership.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+    
+    /**
+     * Grants access if the user is the direct owner OR if the request is for the
+     * special 'shared-user' space, which is accessible by any authenticated user.
+     */
+    function canAccess(userId) {
+      return isOwner(userId) || (userId == 'shared-user' && isSignedIn());
+    }
+    
+    /**
+     * Version of canAccess for update/delete operations, ensuring the document exists.
+     */
+    function canAccessExisting(userId) {
+      return canAccess(userId) && resource != null;
+    }
+
+
+    // =====================================================================
+    // User Data Namespace
+    // =====================================================================
+
+    /**
+     * @description A container for user-specific data. This rule prevents the listing, creation, or modification of user documents themselves.
+     * @path /users/{userId}
+     * @deny A user trying to list all other users in the system.
+     * @principle Prevents user enumeration and protects the root user document space.
+     */
+    match /users/{userId} {
+      allow get: if false;
+      allow list: if false;
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // =====================================================================
+    // User-Owned & Shared Collections
+    // =====================================================================
+
+    /**
+     * @description Secures the collection of stock items.
+     * @path /users/{userId}/stockItems/{stockItemId}
+     * @principle A user can only access their own data, OR any authenticated user can access the 'shared-user' data.
+     */
+    match /users/{userId}/stockItems/{stockItemId} {
+      allow get: if canAccess(userId);
+      allow list: if canAccess(userId);
+      allow create: if canAccess(userId);
+      allow update: if canAccessExisting(userId);
+      allow delete: if canAccessExisting(userId);
+    }
+
+    /**
+     * @description Secures the collection of invoices.
+     * @path /users/{userId}/invoices/{invoiceId}
+     * @principle A user can only access their own data, OR any authenticated user can access the 'shared-user' data.
+     */
+    match /users/{userId}/invoices/{invoiceId} {
+      allow get: if canAccess(userId);
+      allow list: if canAccess(userId);
+      allow create: if canAccess(userId);
+      allow update: if canAccessExisting(userId);
+      allow delete: if canAccessExisting(userId);
+    }
+
+    /**
+     * @description Secures the items within an invoice.
+     * @path /users/{userId}/invoices/{invoiceId}/invoiceItems/{invoiceItemId}
+     * @principle Inherits ownership from the parent document path, ensuring data consistency and security.
+     */
+    match /users/{userId}/invoices/{invoiceId}/invoiceItems/{invoiceItemId} {
+      allow get: if canAccess(userId);
+      allow list: if canAccess(userId);
+      allow create: if canAccess(userId);
+      allow update: if canAccessExisting(userId);
+      allow delete: if canAccessExisting(userId);
+    }
+
+    // =====================================================================
+    // Global Shared Collections
+    // =====================================================================
+
+    /**
+     * @description Secures the shared collection of customers. Any authenticated user can manage this data.
+     * @path /customers/{customerId}
+     * @principle Provides shared access to a common dataset for all authenticated application users, while protecting it from public access.
+     */
+    match /customers/{customerId} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update: if isSignedIn() && resource != null;
+      allow delete: if isSignedIn() && resource != null;
+    }
+
+    /**
+     * @description Secures the shared collection of company information. Any authenticated user can manage this data.
+     * @path /companyInfo/{companyInfoId}
+     * @principle Provides shared access to a common dataset for all authenticated application users, while protecting it from public access.
+     */
+    match /companyInfo/{companyInfoId} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update: if isSignedIn() && resource != null;
+      allow delete: if isSignedIn() && resource != null;
+    }
+  }
+}
